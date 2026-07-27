@@ -23,8 +23,9 @@ real FastAPI service.
   no additional datasets.
 - **Assumption — schema**: the loader (`recsys/data/loader.py`) expects the original
   GroupLens column names: `ratings.csv` has `userId,movieId,rating,timestamp`, `movies.csv`
-  has `movieId,title,genres`. Some Kaggle mirrors ship singular/renamed files
-  (`rating.csv`, `movie.csv`); rename them to match before placing them in `data/raw/`.
+  has `movieId,title,genres`. Some Kaggle mirrors ship singular file names (`rating.csv`,
+  `movie.csv`) instead — the loader falls back to those automatically when the plural
+  name isn't found in `data/raw/`, so no manual renaming is required either way.
 - **Assumption — explicit feedback**: ratings are treated as explicit feedback (0.5–5.0
   stars in 0.5 increments), not implicit signals like watches or clicks. The loader
   rejects anything outside that range as invalid data.

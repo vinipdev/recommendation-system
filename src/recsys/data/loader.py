@@ -15,7 +15,7 @@ class DataValidationError(ValueError):
 
 
 def load_ratings(path: str | Path) -> pd.DataFrame:
-    path = Path(path)
+    path = _resolve_alternate_name(Path(path), "rating.csv")
     _require_exists(path)
     df = pd.read_csv(path)
     _require_columns(df, RATINGS_COLUMNS, path)
@@ -36,11 +36,24 @@ def load_ratings(path: str | Path) -> pd.DataFrame:
 
 
 def load_movies(path: str | Path) -> pd.DataFrame:
-    path = Path(path)
+    path = _resolve_alternate_name(Path(path), "movie.csv")
     _require_exists(path)
     df = pd.read_csv(path)
     _require_columns(df, MOVIES_COLUMNS, path)
     return df
+
+
+def _resolve_alternate_name(path: Path, alternate_name: str) -> Path:
+    """Fall back to a sibling file named `alternate_name` if `path` doesn't exist.
+
+    Some Kaggle MovieLens mirrors ship singular file names (`rating.csv`,
+    `movie.csv`) instead of the original GroupLens names (`ratings.csv`,
+    `movies.csv`) the rest of the codebase defaults to.
+    """
+    if path.exists():
+        return path
+    alternate = path.with_name(alternate_name)
+    return alternate if alternate.exists() else path
 
 
 def _require_exists(path: Path) -> None:

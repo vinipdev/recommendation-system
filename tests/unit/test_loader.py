@@ -61,6 +61,26 @@ def test_load_ratings_raises_on_directory_path(tmp_path):
         load_ratings(tmp_path)
 
 
+def test_load_ratings_falls_back_to_singular_kaggle_filename(tmp_path):
+    singular_csv = tmp_path / "rating.csv"
+    singular_csv.write_text("userId,movieId,rating,timestamp\n1,1,4.0,1000000000\n")
+
+    df = load_ratings(tmp_path / "ratings.csv")
+
+    assert len(df) == 1
+
+
+def test_load_ratings_prefers_exact_path_over_alternate(tmp_path):
+    (tmp_path / "rating.csv").write_text("userId,movieId,rating,timestamp\n1,1,4.0,1000000000\n")
+    (tmp_path / "ratings.csv").write_text(
+        "userId,movieId,rating,timestamp\n1,1,4.0,1000000000\n2,2,3.5,1000000001\n"
+    )
+
+    df = load_ratings(tmp_path / "ratings.csv")
+
+    assert len(df) == 2
+
+
 def test_load_movies_returns_expected_columns():
     df = load_movies(FIXTURES / "tiny_movies.csv")
 
@@ -72,6 +92,15 @@ def test_load_movies_returns_expected_columns():
 def test_load_movies_raises_on_missing_file(tmp_path):
     with pytest.raises(FileNotFoundError):
         load_movies(tmp_path / "does_not_exist.csv")
+
+
+def test_load_movies_falls_back_to_singular_kaggle_filename(tmp_path):
+    singular_csv = tmp_path / "movie.csv"
+    singular_csv.write_text("movieId,title,genres\n1,Toy Story (1995),Animation\n")
+
+    df = load_movies(tmp_path / "movies.csv")
+
+    assert len(df) == 1
 
 
 def test_load_movies_raises_on_missing_column(tmp_path):
