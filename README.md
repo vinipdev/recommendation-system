@@ -13,7 +13,7 @@ real FastAPI service.
 - [Training & evaluation](#training--evaluation)
 - [Running the API](#running-the-api)
 - [Running the tests](#running-the-tests)
-- [Model serving: architecture, performance, caching, scalability](#model-serving-architecture-performance-caching-scalability)
+- [API architecture](#api-architecture)
 - [Limitations & future work](#limitations--future-work)
 
 ## Dataset & assumptions
@@ -175,45 +175,17 @@ Tests are written test-first throughout (data pipeline, evaluation metrics, mode
 fit/predict behavior, the cache layer, and all API endpoints) and run entirely against
 the small fixture dataset — no Kaggle download or credentials required for CI.
 
-## Model serving: architecture, performance, caching, scalability
+## API architecture
 
-**Architecture**: `client → load balancer → stateless FastAPI replicas`. Each replica
-loads the serialized model artifact once at process startup (`serving/api.py`
-`lifespan`) and keeps it read-only in memory — no per-request disk or database access
-on the hot path. Replicas share no state with each other, so any of them can serve any
-request.
+Request flow, performance, caching, and scalability for `serving/` are written up in
+[`API_ARCHITECTURE.md`](API_ARCHITECTURE.md).
 
-**Performance & latency**: `GET /users/{id}/recommendations` computes the user's top-N
-on demand (`model.recommend`) and both endpoints run a single in-memory dot-product per
-candidate item — sub-millisecond for the catalog sizes MovieLens involves. At larger
-catalog scale, an ANN index (e.g. FAISS) over the item factor matrix would keep
-candidate retrieval sub-linear instead of scoring every item.
-
-**Caching**: recommendations are cached per `(user_id, n)` key with a TTL
-(`serving/cache.py`, `RECSYS_CACHE_TTL_SECONDS`) behind a minimal `get`/`set`/
-`get_or_set` interface — the in-process implementation used here can be swapped for a
-shared cache (e.g. Redis) without touching route code, which matters once there's more
-than one replica and you want cache hits to be shared across them. For consistently low
-latency at higher traffic, the next step is an offline batch job that precomputes top-N
-for all users on a schedule and writes them straight into the shared cache/store, so the
-API serves cache hits almost exclusively and only computes on demand for a cache miss
-(e.g. a user who rated something since the last batch run). The in-process `TTLCache`
-used here is thread-safe (a single lock guards reads/writes, including the compute step,
-so concurrent misses on the same key only recompute once) but has no maximum size or
-background eviction sweep — entries are only reclaimed lazily when their exact key is
-looked up again after expiry. That's fine at MovieLens-catalog scale for a demo service;
-a production deployment behind Redis would set `maxmemory` + an eviction policy instead.
-
-**Scalability**: because replicas are stateless and read-only with respect to the
-model, scaling out is just adding more replicas behind the load balancer — no
-coordination needed. Model artifacts are versioned by file path/name, so a new model can
-be rolled out by deploying replicas pointed at the new artifact and cycling out the old
-ones (blue/green), with no downtime and an easy rollback.
-
-**Versioning & monitoring** (not implemented here, noted as the production next step):
-tag each artifact with a version and training-data snapshot id, log prediction/
-recommendation requests for offline quality monitoring, and track basic service metrics
-(latency, cache hit rate, error rate) per replica.
+**Authentication & authorization are not implemented** — every endpoint is open, with
+no caller identity or access control. This was a deliberate scope cut for time, not an
+oversight, and shouldn't ship to a real deployment as-is. See
+[`API_ARCHITECTURE.md`'s auth section](API_ARCHITECTURE.md#authentication--authorization-not-implemented)
+for why, plus a concrete proposal — a suggested JWT-based auth flow and a
+roles/permissions table — for how it would be added.
 
 ## Limitations & future work
 
