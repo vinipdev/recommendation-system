@@ -197,7 +197,12 @@ than one replica and you want cache hits to be shared across them. For consisten
 latency at higher traffic, the next step is an offline batch job that precomputes top-N
 for all users on a schedule and writes them straight into the shared cache/store, so the
 API serves cache hits almost exclusively and only computes on demand for a cache miss
-(e.g. a user who rated something since the last batch run).
+(e.g. a user who rated something since the last batch run). The in-process `TTLCache`
+used here is thread-safe (a single lock guards reads/writes, including the compute step,
+so concurrent misses on the same key only recompute once) but has no maximum size or
+background eviction sweep — entries are only reclaimed lazily when their exact key is
+looked up again after expiry. That's fine at MovieLens-catalog scale for a demo service;
+a production deployment behind Redis would set `maxmemory` + an eviction policy instead.
 
 **Scalability**: because replicas are stateless and read-only with respect to the
 model, scaling out is just adding more replicas behind the load balancer — no

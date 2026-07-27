@@ -46,6 +46,10 @@ def get_recommendations(
     def compute() -> list[RecommendationItem]:
         seen = context.seen_items_by_user.get(user_idx, set())
         item_indices = context.model.recommend(user_idx, n=n, exclude_seen=seen)
+        # Recomputed via predict() rather than reusing recommend()'s internal ranking
+        # score: predict() clips to the valid rating range, so the score shown here
+        # always matches what /predict would return for the same pair. The extra
+        # dot products are cheap (O(n * n_factors) for the typical n<=~50).
         return [
             RecommendationItem(
                 movie_id=context.index_to_movie_id[item_idx],
