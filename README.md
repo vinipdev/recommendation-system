@@ -14,6 +14,7 @@ real FastAPI service.
 - [Running the API](#running-the-api)
 - [Running the tests](#running-the-tests)
 - [API architecture](#api-architecture)
+- [Backend questions](#backend-questions)
 - [Limitations & future work](#limitations--future-work)
 
 ## Dataset & assumptions
@@ -187,6 +188,11 @@ oversight, and shouldn't ship to a real deployment as-is. See
 [`API_ARCHITECTURE.md`'s auth section](API_ARCHITECTURE.md#authentication--authorization-not-implemented)
 for why, plus a concrete proposal — a suggested JWT-based auth flow and a
 roles/permissions table — for how it would be added.
+
+## Backend questions
+
+Answers to the separate SQL optimization and JSONB-vs-normalized-model questions are in
+[`BACKEND_ANSWERS.md`](BACKEND_ANSWERS.md).
 
 ## Limitations & future work
 
