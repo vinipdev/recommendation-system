@@ -43,7 +43,10 @@ def train_test_split(
             continue
 
         ordered = group.sort_values("timestamp", kind="stable")
-        n_test = min(max(1, round(len(ordered) * test_fraction)), len(ordered) - 1)
+        if test_fraction <= 0:
+            n_test = 0
+        else:
+            n_test = min(max(1, round(len(ordered) * test_fraction)), len(ordered) - 1)
         train_parts.append(ordered.iloc[: len(ordered) - n_test])
         test_parts.append(ordered.iloc[len(ordered) - n_test :])
 

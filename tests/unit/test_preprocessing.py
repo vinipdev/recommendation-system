@@ -63,6 +63,13 @@ def test_train_test_split_keeps_low_activity_users_entirely_in_train(ratings):
         assert (train["userId"] == user_id).sum() == (ratings["userId"] == user_id).sum()
 
 
+def test_train_test_split_with_zero_test_fraction_keeps_everything_in_train(ratings):
+    train, test = train_test_split(ratings, test_fraction=0.0, min_ratings_per_user=1)
+
+    assert len(test) == 0
+    assert len(train) == len(ratings)
+
+
 def test_train_test_split_never_leaks_a_single_rating_into_test():
     single_rating_ratings = pd.DataFrame(
         {

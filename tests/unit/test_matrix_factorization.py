@@ -117,3 +117,9 @@ def test_recommend_excludes_seen_items_and_respects_n(train_ratings):
     assert len(recommendations) == 3
     assert set(recommendations).isdisjoint(seen)
     assert all(0 <= item < train_ratings["movieIdx"].nunique() for item in recommendations)
+
+
+def test_recommend_raises_on_non_positive_n(train_ratings):
+    model = _fit_model(train_ratings)
+    with pytest.raises(ValueError):
+        model.recommend(0, n=-1)

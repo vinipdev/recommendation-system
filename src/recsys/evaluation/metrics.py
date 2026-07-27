@@ -17,6 +17,7 @@ def mae(y_true: Iterable[float], y_pred: Iterable[float]) -> float:
 
 
 def precision_at_k(recommended: Sequence, relevant: set, k: int) -> float:
+    _require_positive_k(k)
     top_k = recommended[:k]
     if not top_k:
         return 0.0
@@ -25,6 +26,7 @@ def precision_at_k(recommended: Sequence, relevant: set, k: int) -> float:
 
 
 def recall_at_k(recommended: Sequence, relevant: set, k: int) -> float:
+    _require_positive_k(k)
     if not relevant:
         return 0.0
     top_k = recommended[:k]
@@ -33,6 +35,7 @@ def recall_at_k(recommended: Sequence, relevant: set, k: int) -> float:
 
 
 def ndcg_at_k(recommended: Sequence, relevant: set, k: int) -> float:
+    _require_positive_k(k)
     if not relevant:
         return 0.0
 
@@ -46,6 +49,11 @@ def ndcg_at_k(recommended: Sequence, relevant: set, k: int) -> float:
     if idcg == 0:
         return 0.0
     return dcg / idcg
+
+
+def _require_positive_k(k: int) -> None:
+    if k < 1:
+        raise ValueError(f"k must be a positive integer, got {k}")
 
 
 def _as_equal_length_arrays(

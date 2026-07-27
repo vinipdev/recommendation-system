@@ -49,6 +49,20 @@ def test_health_check(client):
     assert response.json() == {"status": "ok"}
 
 
+def test_health_returns_503_when_model_not_loaded():
+    app.dependency_overrides.clear()
+    with TestClient(app) as test_client:
+        response = test_client.get("/health")
+    assert response.status_code == 503
+
+
+def test_predict_returns_503_when_model_not_loaded():
+    app.dependency_overrides.clear()
+    with TestClient(app) as test_client:
+        response = test_client.post("/predict", json={"user_id": 1, "movie_id": 1})
+    assert response.status_code == 503
+
+
 def test_get_recommendations_for_known_user_excludes_seen_movies(client):
     response = client.get("/users/1/recommendations", params={"n": 3})
 
@@ -60,6 +74,11 @@ def test_get_recommendations_for_known_user_excludes_seen_movies(client):
     seen_movie_ids = {1, 2, 3, 4, 5}
     recommended_ids = {item["movie_id"] for item in body["recommendations"]}
     assert recommended_ids.isdisjoint(seen_movie_ids)
+
+
+def test_get_recommendations_rejects_non_positive_n(client):
+    response = client.get("/users/1/recommendations", params={"n": -1})
+    assert response.status_code == 422
 
 
 def test_get_recommendations_for_unknown_user_returns_404(client):
@@ -108,11 +127,12 @@ def test_recommendations_are_served_from_cache_on_repeat_calls():
     app.dependency_overrides[get_model_context] = lambda: context
     app.dependency_overrides[get_cache] = lambda: cache
 
-    with TestClient(app) as test_client:
-        first = test_client.get("/users/1/recommendations", params={"n": 2})
-        second = test_client.get("/users/1/recommendations", params={"n": 2})
-
-    app.dependency_overrides.clear()
+    try:
+        with TestClient(app) as test_client:
+            first = test_client.get("/users/1/recommendations", params={"n": 2})
+            second = test_client.get("/users/1/recommendations", params={"n": 2})
+    finally:
+        app.dependency_overrides.clear()
 
     assert first.status_code == 200
     assert second.status_code == 200

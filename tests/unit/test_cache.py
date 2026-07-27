@@ -1,3 +1,5 @@
+import threading
+
 from recsys.serving.cache import TTLCache
 
 
@@ -88,3 +90,52 @@ def test_clear_removes_all_entries():
     assert cache.get("user:1") is None
     assert cache.get("user:2") is None
     assert len(cache) == 0
+
+
+def test_get_or_set_computes_only_once_under_concurrent_misses():
+    cache = TTLCache(ttl_seconds=10)
+    call_count = 0
+    count_lock = threading.Lock()
+    start_barrier = threading.Barrier(8)
+
+    def compute():
+        nonlocal call_count
+        with count_lock:
+            call_count += 1
+        return "value"
+
+    def worker():
+        start_barrier.wait()
+        cache.get_or_set("shared-key", compute)
+
+    threads = [threading.Thread(target=worker) for _ in range(8)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert call_count == 1
+    assert cache.get("shared-key") == "value"
+
+
+def test_get_does_not_raise_when_key_expires_concurrently():
+    clock = FakeClock()
+    cache = TTLCache(ttl_seconds=5, clock=clock)
+    cache.set("user:1", [1])
+    clock.advance(5)
+
+    errors = []
+
+    def worker():
+        try:
+            cache.get("user:1")
+        except KeyError as exc:  # pragma: no cover - failure path under a real race
+            errors.append(exc)
+
+    threads = [threading.Thread(target=worker) for _ in range(8)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert errors == []

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Query
 
 from recsys.config import settings
 from recsys.serving.cache import TTLCache
@@ -27,14 +27,14 @@ app = FastAPI(title="MovieLens Recommender", lifespan=lifespan)
 
 
 @app.get("/health", response_model=HealthResponse)
-def health() -> HealthResponse:
+def health(context: ModelContext = Depends(get_model_context)) -> HealthResponse:
     return HealthResponse(status="ok")
 
 
 @app.get("/users/{user_id}/recommendations", response_model=RecommendationsResponse)
 def get_recommendations(
     user_id: int,
-    n: int = 10,
+    n: int = Query(default=10, ge=1),
     context: ModelContext = Depends(get_model_context),
     cache: TTLCache = Depends(get_cache),
 ) -> RecommendationsResponse:

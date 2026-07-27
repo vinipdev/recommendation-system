@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from recsys.evaluation.evaluate import evaluate, main, parse_args
 
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
@@ -50,6 +52,15 @@ def test_evaluate_returns_expected_metric_keys_and_valid_ranges():
     assert 0.0 <= metrics["ndcg_at_3"] <= 1.0
     assert metrics["n_test_ratings"] > 0
     assert metrics["n_eval_users"] > 0
+
+
+def test_evaluate_raises_clear_error_on_empty_test_split():
+    # min_ratings_per_user above every user's rating count in the fixture forces
+    # everyone into train, leaving zero rows in the held-out test split.
+    args = _fixture_args(min_ratings_per_user=100)
+
+    with pytest.raises(ValueError, match="test split"):
+        evaluate(args)
 
 
 def test_main_prints_evaluation_report(capsys):

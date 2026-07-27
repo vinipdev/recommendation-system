@@ -36,6 +36,12 @@ def evaluate(args: argparse.Namespace) -> dict[str, float]:
         min_ratings_per_user=args.min_ratings_per_user,
     )
 
+    if len(test_df) == 0:
+        raise ValueError(
+            "the held-out test split is empty; lower --min-ratings-per-user or raise "
+            "--test-fraction so at least one user qualifies for evaluation"
+        )
+
     user_map, movie_map = build_id_mappings(ratings)
     train_mapped = apply_id_mappings(train_df, user_map, movie_map)
     test_mapped = apply_id_mappings(test_df, user_map, movie_map)

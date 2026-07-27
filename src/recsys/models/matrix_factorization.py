@@ -92,6 +92,8 @@ class BiasedMFRecommender(Recommender):
     def recommend(
         self, user_idx: int, n: int = 10, exclude_seen: Iterable[int] | None = None
     ) -> list[int]:
+        if n < 1:
+            raise ValueError(f"n must be a positive integer, got {n}")
         self._check_fitted()
         exclude = set(exclude_seen) if exclude_seen is not None else set()
 

@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import joblib
-from fastapi import Request
+from fastapi import HTTPException, Request
 
 from recsys.config import settings
 from recsys.models.base import Recommender
@@ -36,7 +36,10 @@ def load_model_context(artifact_path: Path | None = None) -> ModelContext | None
 def get_model_context(request: Request) -> ModelContext:
     context: ModelContext | None = getattr(request.app.state, "model_context", None)
     if context is None:
-        raise RuntimeError("model context not initialized; train and load a model first")
+        raise HTTPException(
+            status_code=503,
+            detail="model context not initialized; train and load a model first",
+        )
     return context
 
 

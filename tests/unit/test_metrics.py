@@ -29,6 +29,21 @@ def test_mae_raises_on_length_mismatch():
         mae([1.0, 2.0], [1.0])
 
 
+def test_precision_at_k_raises_on_non_positive_k():
+    with pytest.raises(ValueError):
+        precision_at_k([1, 2, 3], {1}, k=-1)
+
+
+def test_recall_at_k_raises_on_non_positive_k():
+    with pytest.raises(ValueError):
+        recall_at_k([1, 2, 3], {1}, k=0)
+
+
+def test_ndcg_at_k_raises_on_non_positive_k():
+    with pytest.raises(ValueError):
+        ndcg_at_k([1, 2, 3], {1}, k=-1)
+
+
 def test_precision_at_k_hand_computed_example():
     recommended = [10, 20, 30, 40, 50]
     relevant = {20, 40, 60}
