@@ -5,11 +5,16 @@ from pathlib import Path
 
 import numpy as np
 
+from recsys.cli.common import add_mf_hyperparameter_args, build_mf_model, positive_int
 from recsys.config import settings
 from recsys.data.loader import load_ratings
-from recsys.data.preprocessing import apply_id_mappings, build_id_mappings, train_test_split
+from recsys.data.preprocessing import (
+    apply_id_mappings,
+    build_id_mappings,
+    group_items_by_user,
+    train_test_split,
+)
 from recsys.evaluation.metrics import mae, ndcg_at_k, precision_at_k, recall_at_k, rmse
-from recsys.models.matrix_factorization import BiasedMFRecommender
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -19,12 +24,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--ratings-path", type=Path, default=settings.data_raw_dir / "ratings.csv")
     parser.add_argument("--test-fraction", type=float, default=0.2)
     parser.add_argument("--min-ratings-per-user", type=int, default=5)
-    parser.add_argument("--k", type=int, default=10)
-    parser.add_argument("--n-factors", type=int, default=settings.mf_n_factors)
-    parser.add_argument("--n-epochs", type=int, default=settings.mf_n_epochs)
-    parser.add_argument("--learning-rate", type=float, default=settings.mf_learning_rate)
-    parser.add_argument("--regularization", type=float, default=settings.mf_regularization)
-    parser.add_argument("--seed", type=int, default=settings.random_seed)
+    parser.add_argument("--k", type=positive_int, default=10)
+    add_mf_hyperparameter_args(parser)
     return parser.parse_args(argv)
 
 
@@ -46,24 +47,15 @@ def evaluate(args: argparse.Namespace) -> dict[str, float]:
     train_mapped = apply_id_mappings(train_df, user_map, movie_map)
     test_mapped = apply_id_mappings(test_df, user_map, movie_map)
 
-    model = BiasedMFRecommender(
-        n_factors=args.n_factors,
-        n_epochs=args.n_epochs,
-        learning_rate=args.learning_rate,
-        regularization=args.regularization,
-        seed=args.seed,
-    ).fit(train_mapped, n_users=len(user_map), n_items=len(movie_map))
+    model = build_mf_model(args).fit(
+        train_mapped, n_users=len(user_map), n_items=len(movie_map)
+    )
 
     y_true = test_mapped["rating"].tolist()
     y_pred = [model.predict(row.userIdx, row.movieIdx) for row in test_mapped.itertuples()]
 
-    relevant_by_user: dict[int, set[int]] = {}
-    for row in test_mapped.itertuples():
-        relevant_by_user.setdefault(row.userIdx, set()).add(row.movieIdx)
-
-    seen_by_user: dict[int, set[int]] = {}
-    for row in train_mapped.itertuples():
-        seen_by_user.setdefault(row.userIdx, set()).add(row.movieIdx)
+    relevant_by_user = group_items_by_user(test_mapped)
+    seen_by_user = group_items_by_user(train_mapped)
 
     precisions, recalls, ndcgs = [], [], []
     for user_idx, relevant in relevant_by_user.items():

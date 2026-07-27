@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from functools import cached_property
 from pathlib import Path
 
 import joblib
@@ -17,12 +18,10 @@ class ModelContext:
     user_id_to_index: dict[int, int]
     movie_id_to_index: dict[int, int]
     seen_items_by_user: dict[int, set[int]] = field(default_factory=dict)
-    index_to_movie_id: dict[int, int] = field(init=False)
 
-    def __post_init__(self) -> None:
-        self.index_to_movie_id = {
-            index: movie_id for movie_id, index in self.movie_id_to_index.items()
-        }
+    @cached_property
+    def index_to_movie_id(self) -> dict[int, int]:
+        return {index: movie_id for movie_id, index in self.movie_id_to_index.items()}
 
 
 def load_model_context(artifact_path: Path | None = None) -> ModelContext | None:

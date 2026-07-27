@@ -4,12 +4,10 @@ from pathlib import Path
 
 import pandas as pd
 
+from recsys.rating_scale import MAX_RATING, MIN_RATING, RATING_STEP
+
 RATINGS_COLUMNS = ["userId", "movieId", "rating", "timestamp"]
 MOVIES_COLUMNS = ["movieId", "title", "genres"]
-
-MIN_RATING = 0.5
-MAX_RATING = 5.0
-RATING_STEP = 0.5
 
 
 class DataValidationError(ValueError):

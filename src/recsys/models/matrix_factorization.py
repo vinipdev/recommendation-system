@@ -6,10 +6,9 @@ import numpy as np
 import pandas as pd
 
 from recsys.models.base import Recommender
+from recsys.rating_scale import MAX_RATING, MIN_RATING
 
 REQUIRED_COLUMNS = {"userIdx", "movieIdx", "rating"}
-MIN_RATING = 0.5
-MAX_RATING = 5.0
 
 
 class BiasedMFRecommender(Recommender):

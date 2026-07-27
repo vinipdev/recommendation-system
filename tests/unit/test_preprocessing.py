@@ -7,6 +7,7 @@ from recsys.data.loader import load_ratings
 from recsys.data.preprocessing import (
     apply_id_mappings,
     build_id_mappings,
+    group_items_by_user,
     train_test_split,
 )
 
@@ -100,3 +101,18 @@ def test_train_test_split_preserves_all_rows_with_no_overlap(ratings):
 
     assert len(train) + len(test) == len(ratings)
     assert set(train.index).isdisjoint(set(test.index))
+
+
+def test_group_items_by_user_maps_each_user_to_their_item_set(ratings):
+    user_map, movie_map = build_id_mappings(ratings)
+    mapped = apply_id_mappings(ratings, user_map, movie_map)
+
+    grouped = group_items_by_user(mapped)
+
+    assert grouped[0] == {0, 1, 2, 3, 4}  # user 1 rated movies 1-5 -> movieIdx 0-4
+    assert set(grouped) == set(mapped["userIdx"].unique())
+
+
+def test_group_items_by_user_returns_empty_dict_for_empty_input():
+    empty = pd.DataFrame({"userIdx": [], "movieIdx": []})
+    assert group_items_by_user(empty) == {}

@@ -53,3 +53,14 @@ def train_test_split(
     train = pd.concat(train_parts).sort_index() if train_parts else ratings.iloc[0:0]
     test = pd.concat(test_parts).sort_index() if test_parts else ratings.iloc[0:0]
     return train, test
+
+
+def group_items_by_user(
+    mapped_ratings: pd.DataFrame,
+    user_col: str = "userIdx",
+    item_col: str = "movieIdx",
+) -> dict[int, set[int]]:
+    """Map each user index to the set of item indices they rated."""
+    if mapped_ratings.empty:
+        return {}
+    return mapped_ratings.groupby(user_col)[item_col].apply(set).to_dict()

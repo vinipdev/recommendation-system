@@ -6,10 +6,10 @@ from pathlib import Path
 
 import joblib
 
+from recsys.cli.common import add_mf_hyperparameter_args, build_mf_model
 from recsys.config import settings
 from recsys.data.loader import load_ratings
-from recsys.data.preprocessing import apply_id_mappings, build_id_mappings
-from recsys.models.matrix_factorization import BiasedMFRecommender
+from recsys.data.preprocessing import apply_id_mappings, build_id_mappings, group_items_by_user
 from recsys.serving.dependencies import ModelContext
 
 
@@ -21,12 +21,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--output-path", type=Path, default=settings.data_processed_dir / "model.joblib"
     )
-    parser.add_argument("--n-factors", type=int, default=settings.mf_n_factors)
-    parser.add_argument("--n-epochs", type=int, default=settings.mf_n_epochs)
-    parser.add_argument("--learning-rate", type=float, default=settings.mf_learning_rate)
-    parser.add_argument("--regularization", type=float, default=settings.mf_regularization)
+    add_mf_hyperparameter_args(parser)
     parser.add_argument("--sample-fraction", type=float, default=settings.sample_fraction)
-    parser.add_argument("--seed", type=int, default=settings.random_seed)
     return parser.parse_args(argv)
 
 
@@ -40,15 +36,9 @@ def train(args: argparse.Namespace) -> ModelContext:
     user_map, movie_map = build_id_mappings(ratings)
     mapped = apply_id_mappings(ratings, user_map, movie_map)
 
-    model = BiasedMFRecommender(
-        n_factors=args.n_factors,
-        n_epochs=args.n_epochs,
-        learning_rate=args.learning_rate,
-        regularization=args.regularization,
-        seed=args.seed,
-    ).fit(mapped, n_users=len(user_map), n_items=len(movie_map))
+    model = build_mf_model(args).fit(mapped, n_users=len(user_map), n_items=len(movie_map))
 
-    seen_items_by_user = mapped.groupby("userIdx")["movieIdx"].apply(set).to_dict()
+    seen_items_by_user = group_items_by_user(mapped)
     return ModelContext(
         model=model,
         user_id_to_index=user_map,
