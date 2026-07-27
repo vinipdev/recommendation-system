@@ -38,14 +38,19 @@ class BiasedMFRecommender(Recommender):
         self.user_factors_: np.ndarray | None = None
         self.item_factors_: np.ndarray | None = None
 
-    def fit(self, train_ratings: pd.DataFrame) -> "BiasedMFRecommender":
+    def fit(
+        self,
+        train_ratings: pd.DataFrame,
+        n_users: int | None = None,
+        n_items: int | None = None,
+    ) -> "BiasedMFRecommender":
         missing = REQUIRED_COLUMNS - set(train_ratings.columns)
         if missing:
             raise ValueError(f"train_ratings missing required columns: {sorted(missing)}")
 
         rng = np.random.default_rng(self.seed)
-        n_users = int(train_ratings["userIdx"].max()) + 1
-        n_items = int(train_ratings["movieIdx"].max()) + 1
+        n_users = n_users if n_users is not None else int(train_ratings["userIdx"].max()) + 1
+        n_items = n_items if n_items is not None else int(train_ratings["movieIdx"].max()) + 1
 
         self.global_bias_ = float(train_ratings["rating"].mean())
         self.user_bias_ = np.zeros(n_users)

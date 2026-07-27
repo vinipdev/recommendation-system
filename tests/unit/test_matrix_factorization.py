@@ -44,6 +44,24 @@ def test_fit_raises_on_missing_columns():
         model.fit(bad_df)
 
 
+def test_fit_accepts_explicit_universe_size_larger_than_observed_indices():
+    # simulates evaluating on a held-out split where some item never appears in train
+    train_df = pd.DataFrame(
+        {
+            "userIdx": [0, 0, 1],
+            "movieIdx": [0, 1, 0],
+            "rating": [4.0, 3.0, 5.0],
+        }
+    )
+    model = BiasedMFRecommender(n_factors=2, n_epochs=1, seed=1)
+
+    model.fit(train_df, n_users=2, n_items=5)
+
+    # movieIdx 4 was never seen in train_df but must still be predictable
+    prediction = model.predict(0, 4)
+    assert 0.5 <= prediction <= 5.0
+
+
 def test_predict_raises_if_not_fitted():
     model = BiasedMFRecommender()
     with pytest.raises(RuntimeError):
